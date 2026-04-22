@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Jarrett Training System</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#09090b;--s1:#111113;--s2:#18181b;--b1:#27272a;--b2:#333;--t:#f0f0f0;--t2:#a1a1aa;--t3:#71717a;--t4:#52525b;--g:#22c55e;--gd:#16a34a;--gbg:#052e16;--gbd:#14532d;--bl:#38bdf8;--bld:#0284c7;--blbg:#0c1f2e;--blbd:#0e3a5e;--am:#f59e0b;--amd:#b45309;--ambg:#1c1505;--ambd:#422006;--rd:#f87171;--rdd:#dc2626;--rdbg:#1c0a0a;--rdbd:#450a0a;--fm:'SF Mono','Fira Code',monospace;--fb:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--r:10px}
+body{background:var(--bg);color:var(--t);font-family:var(--fb);min-height:100vh;-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.6}
+button{font-family:var(--fb)}
+/* Toast */
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);padding:12px 28px;border-radius:var(--r);font-size:13px;font-family:var(--fm);z-index:999;opacity:0;transition:all .35s cubic-bezier(.4,0,.2,1);pointer-events:none}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+#toast.ok{background:var(--gbg);border:1px solid var(--gbd);color:var(--g)}
+#toast.warn{background:var(--rdbg);border:1px solid var(--rdbd);color:var(--rd)}
+#toast.info{background:var(--ambg);border:1px solid var(--ambd);color:var(--am)}
+/* Layout */
+.mid{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+.wrap{max-width:940px;margin:0 auto}
+.hdr{border-bottom:1px solid var(--b1);padding:14px 20px}
+.hdr-in{display:flex;align-items:center;justify-content:space-between}
+.nav-w{border-bottom:1px solid var(--b1);position:sticky;top:0;z-index:50;background:var(--bg)}
+.nav{display:flex;overflow-x:auto;scrollbar-width:none;gap:2px;padding:0 4px}
+.nav::-webkit-scrollbar{display:none}
+.nb{background:none;border:none;border-bottom:2.5px solid transparent;color:var(--t4);padding:12px 13px;cursor:pointer;font-size:12px;font-weight:500;white-space:nowrap;outline:none;transition:all .15s}
+.nb:hover{color:var(--t3)}
+.nb.on{color:var(--g);border-bottom-color:var(--g)}
+.body{padding:20px 20px 110px}
+/* Card */
+.cd{background:var(--s1);border:1px solid var(--b1);border-radius:12px;padding:18px 20px;margin-bottom:12px}
+.cd:hover{border-color:var(--b2)}
+.cd-g{border-left:3px solid var(--gd)}.cd-r{border-left:3px solid var(--rdd)}.cd-b{border-left:3px solid var(--bld)}.cd-a{border-left:3px solid var(--amd)}
+/* Accordion */
+.ac-h{display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none;padding:2px 0}
+.ac-h:active{opacity:.8}
+.ac-i{color:var(--t4);font-size:10px;transition:transform .25s;font-family:var(--fm);padding:4px}
+.ac-i.open{transform:rotate(180deg)}
+.ac-b{overflow:hidden;max-height:0;opacity:0;transition:max-height .35s ease,opacity .25s ease}
+.ac-b.open{max-height:5000px;opacity:1}
+/* Type */
+.lbl{font-size:10px;font-family:var(--fm);letter-spacing:2px;color:var(--t4);text-transform:uppercase;margin-bottom:4px}
+.lg{color:var(--gd)}.lb{color:var(--bld)}.la{color:var(--amd)}.lr{color:var(--rdd)}
+.il{display:block;font-size:11px;color:var(--t4);margin-bottom:5px;font-family:var(--fm);letter-spacing:.5px}
+.h2{font-size:18px;font-weight:700;margin:2px 0 4px}
+.h3{font-size:14px;font-weight:600}
+.sub{color:var(--t2);font-size:13px;line-height:1.6}
+.dim{color:var(--t3);font-size:12px;line-height:1.5}
+/* Input */
+.inp,.sel,.ta{width:100%;background:var(--bg);border:1px solid var(--b1);border-radius:8px;padding:10px 14px;color:var(--t);font-size:13px;font-family:var(--fb);outline:none;transition:border-color .15s}
+.inp:focus,.sel:focus,.ta:focus{border-color:var(--t4)}
+.ta{resize:vertical;min-height:56px}
+.sel{appearance:none;cursor:pointer}
+/* Button */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 20px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;font-family:var(--fm);letter-spacing:.5px;outline:none;border:1px solid;transition:all .15s}
+.btn:active{transform:scale(.97)}
+.bg{background:var(--gbg);color:var(--g);border-color:var(--gbd)}.bg:hover{background:var(--gbd)}
+.bb{background:var(--blbg);color:var(--bl);border-color:var(--blbd)}.bb:hover{background:var(--blbd)}
+.ba{background:var(--ambg);color:var(--am);border-color:var(--ambd)}
+.br{background:var(--rdbg);color:var(--rd);border-color:var(--rdbd)}
+.bx{background:var(--s2);color:var(--t3);border-color:var(--b1)}.bx:hover{color:var(--t2)}
+.bf{width:100%;text-align:center;padding:12px}
+/* Chip / Toggle */
+.chip{padding:8px 14px;font-size:12px;border-radius:8px;cursor:pointer;border:1px solid var(--b1);background:var(--bg);color:var(--t4);transition:all .15s}
+.chip.on{background:var(--gbg);color:var(--g);border-color:var(--gbd)}
+.tg{padding:10px 18px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:500;font-family:var(--fm);border:1px solid var(--b1);background:var(--s1);color:var(--t4);outline:none;transition:all .15s}
+.tg.on{background:var(--gbg);color:var(--g);border-color:var(--gbd)}
+/* Alert */
+.al{padding:12px 16px;border-radius:var(--r);margin-bottom:10px;font-size:13px;line-height:1.5;display:flex;gap:10px;align-items:flex-start}
+.al-r{background:var(--rdbg);border:1px solid var(--rdbd);color:var(--rd)}
+.al-a{background:var(--ambg);border:1px solid var(--ambd);color:var(--am)}
+.al-g{background:var(--gbg);border:1px solid var(--gbd);color:var(--g)}
+.al-i{font-size:16px;flex-shrink:0}
+/* Warn */
+.wrn{padding:10px 14px;background:var(--rdbg);border-radius:8px;border:1px solid var(--rdbd);color:var(--rd);font-size:12px;line-height:1.6}
+/* Badge */
+.bdg{display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:3px 10px;border-radius:6px;font-family:var(--fm);letter-spacing:1px;font-weight:600}
+.bdg-g{background:var(--gbg);border:1px solid var(--gbd);color:var(--g)}
+.bdg-b{background:var(--blbg);border:1px solid var(--blbd);color:var(--bl)}
+.bdg-r{background:var(--rdbg);border:1px solid var(--rdbd);color:var(--rd)}
+.bdg-a{background:var(--ambg);border:1px solid var(--ambd);color:var(--am)}
+/* Progress */
+.pb{height:8px;background:var(--b1);border-radius:4px;overflow:hidden;margin:6px 0}
+.pbf{height:100%;border-radius:4px;transition:width .6s ease;background:linear-gradient(90deg,var(--gd),var(--g))}
+/* Grid */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}
+.fb{display:flex;gap:8px;flex-wrap:wrap}
+/* Stat */
+.st{text-align:center;padding:16px 10px}
+.st-v{font-size:24px;font-weight:700;font-family:var(--fm)}
+.st-l{font-size:9px;font-family:var(--fm);letter-spacing:2px;color:var(--t4);margin-top:4px}
+/* Session */
+.ss{padding:12px 0;border-bottom:1px solid var(--b1)}
+.ss:last-child{border-bottom:none}
+.ss-h{display:flex;justify-content:space-between;align-items:center}
+.tg-d{font-family:var(--fm);font-size:9px;padding:2px 7px;border-radius:4px;background:var(--gbg);color:var(--g)}
+.tg-e{font-family:var(--fm);font-size:9px;padding:2px 7px;border-radius:4px;background:var(--blbg);color:var(--bl)}
+/* Checklist */
+.ck{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;cursor:pointer;transition:all .15s;border:1px solid transparent;margin-bottom:4px}
+.ck:hover{background:var(--s2);border-color:var(--b1)}
+.ck.done{opacity:.55}
+.ck-box{width:20px;height:20px;border-radius:6px;border:2px solid var(--b2);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;transition:all .15s;color:transparent}
+.ck.done .ck-box{background:var(--gd);border-color:var(--gd);color:#fff}
+.ck-t{font-size:13px;color:var(--t2)}
+.ck.done .ck-t{text-decoration:line-through;color:var(--t4)}
+.ck-r{font-family:var(--fm);font-size:10px;color:var(--t4);margin-left:auto}
+/* Filter */
+.fbar{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.fbar select{background:var(--s2);border:1px solid var(--b1);color:var(--t2);padding:7px 12px;border-radius:8px;font-size:11px;font-family:var(--fm);outline:none;cursor:pointer}
+/* FAB */
+.fab{position:fixed;bottom:24px;right:24px;z-index:80;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.fab-m{width:56px;height:56px;border-radius:16px;background:var(--gd);color:#fff;border:none;font-size:28px;cursor:pointer;box-shadow:0 4px 20px rgba(34,197,94,.3);display:flex;align-items:center;justify-content:center;transition:all .2s}
+.fab-m:hover{transform:scale(1.05)}
+.fab-m.op{background:var(--s2);color:var(--t3);box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.fab-o{padding:10px 18px;border-radius:10px;background:var(--s1);border:1px solid var(--b1);color:var(--t);font-size:12px;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.4);white-space:nowrap;display:none}
+.fab-o.sh{display:block}
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:90;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--s1);border:1px solid var(--b1);border-radius:14px;padding:24px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto}
+/* Role */
+.rb{background:var(--s1);border:1px solid var(--b1);border-radius:14px;padding:28px 32px;cursor:pointer;text-align:left;color:var(--t);min-width:220px;transition:all .2s;outline:none}
+.rb:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.rb-o{border-color:var(--gbd)}.rb-o:hover{border-color:var(--gd)}
+.rb-j{border-color:var(--blbd)}.rb-j:hover{border-color:var(--bld)}
+@media(max-width:600px){.g2{grid-template-columns:1fr}.rb{min-width:160px;padding:20px 24px}.fab-m{width:50px;height:50px;font-size:24px}.body{padding:16px 16px 110px}.ck{padding:8px 10px}}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div id="app"></div>
+
+<script>
+/* ╔═══════════════════════════════════════╗
+   ║  SECTION 1: DATA (unchanged SOPs)    ║
+   ╚═══════════════════════════════════════╝ */
+const PH=[{id:1,a:"Right Foot & Gait",g:"Retrain nervous system to load right foot normally. Break 2-year guarding pattern.",w:"1-2",gt:"Walks flat-footed consistently, no tingling during normal walking",inc:"Seated, supine, lying movements. Upper body. Non-weight-bearing core.",wr:"No impact loading. Tingling while walking = sensitized, not resolved."},{id:2,a:"Pelvis, Hip & Lumbar",g:"Release chronic left hip/glute overload. Stabilize pelvis. Reduce sciatic compression.",w:"2-3",gt:"Sciatic symptoms reduced, hip flexor no longer snapping, pelvis stable",inc:"Hip mobility and glute activation without aggravating left hip.",wr:"Sciatica active. No cross-legged sitting, no deep loaded hip flexor stretches."},{id:3,a:"Wrist & Elbow",g:"Stabilize left wrist in neutral. Reduce scar tissue right elbow. Modify upper body.",w:"3-4",gt:"Wrist stable without drooping, elbow handles moderate grip",inc:"Wrist protocol, elbow protocol, forearm scar work, modified upper body.",wr:"Wear brace during ALL upper body training. Ulnar styloid deteriorating."},{id:4,a:"Full Integration",g:"Reintroduce full training. One movement per week with Jarrett sign-off.",w:"4+",gt:"All areas assessed, full training reintroduced progressively",inc:"Previously restricted movements, ONE at a time with sign-off.",wr:"Monitor for nerve symptom return. Regress immediately if present."}];
+const GR=[{m:"Bench press",r:"Loads unstable left wrist DRUJ"},{m:"Shoulder press",r:"Same wrist loading"},{m:"Loaded wrist ext/rotation",r:"TFCC tear, DRUJ instability"},{m:"Heavy grip w/o brace",r:"Wrist structural instability"},{m:"Cross-legged sitting",r:"Compresses sciatic nerve"},{m:"High-impact right foot",r:"Nerve sensitized"},{m:"Heavy barbell squats",r:"Loads compressed lumbar"}];
+const PR={1:[["No lower body beyond BW","Seated/supine"],["No single-leg right","Bilateral seated"],["No calf raises/toe-off right","Seated foot drills"],["No running/sprinting","Upper body conditioning"]],2:[["No deep loaded hip flexor","Gentle kneeling stretch"],["No lunges under load","BW bridges, clamshells"],["No leg press full ROM","Partial if cleared"],["No cross-legged stretches","Supine piriformis"],["No forward folds straight legs","Knee-to-chest"]],3:[["No pressing until assessed","Cable press neutral"],["No loaded wrist ext/rot","Neutral grip + wraps"],["No heavy tricep work","Neutral cable ext"],["No close-grip pressing","Machine tricep"],["Flaring/shaking = STOP","Reduce load"],["Brace during upper body",""]],4:[["One movement/week MAX",""],["Jarrett sign-off required",""],["Monitor nerve symptoms","Regress if present"]]};
+const EX={1:{s:[["Wall Ankle Mobility","2-3in from wall, knee toward wall, heel flat. 30s hold, 3 sets each side.","3x30s"],["Calf Stretch","Split stance, back heel flat. 30s, 3 sets right emphasis.","3x30s"],["Towel Toe Curl","Barefoot, scrunch towel with toes. Right foot.","3x10"],["Barefoot Standing","Different surfaces, 5 min daily, flat-footed on right.","1x5min"]],e:[["Single Leg Balance (R)","Right foot only 30s. Progress to eyes closed.","3x30s"],["Heel-to-Toe Walking","Slow deliberate, 2 room lengths, 2x daily.","2x2len"],["Seated Foot Circles","Full circles, 10 each direction.","2x10ea"],["Short Foot Exercise","Ball toward heel without curling toes.","1x10"]]},2:{s:[["Supine Piriformis","Cross left ankle over right knee. Do NOT force.","3x30-45s"],["Hip Flexor Kneeling","Kneeling lunge, left knee back. No forcing.","3x30s"],["Knee-to-Chest","Both knees to chest, 30s. 2x daily.","2x30s"],["Cat-Cow","Alternate arching and rounding. Slow.","1x10"]],e:[["Glute Bridges","Hips up, squeeze both glutes. Equal activation.","3x15"],["Clamshells","Side lying, top knee up. Each side.","3x15ea"],["Dead Bug","Opposite arm/leg, no arch. Each side.","3x8ea"],["Standing Hip Abduction","Wall support, left leg to side slowly.","3x12"]]},3:{wrist:[["Wrist Neutral Holds","Without brace, increasing. 30s to 2min.","3x30s-2m"],["Forearm Pron/Sup","Elbow 90deg, palm rotation, NO load.","3x10"],["Grip Strengthening","Stress ball, neutral wrist only.","3x10"],["Wrist Stabilizer","1-2lb, hold neutral against gravity.","3x30s"]],elbow:[["Forearm Scar Massage","Thumb along scar line with fibers. 2min.","1x2min"],["Wrist Extension Stretch","Arm straight, palm down, pull fingers.","3x30s"],["Eccentric Wrist Lower","2-3lb, slowly lower over 4s.","3x10"],["Grip to Open","Fist then extend. Radial nerve pathway.","3x20"]],mods:[["Bench press","Cable chest press neutral, machine, or DB neutral + wraps"],["Shoulder press","Cable lateral raises, machine neutral, or band pull-aparts"],["Tricep pushdowns","Neutral grip cable ext or machine"],["Pulling","KEEP - wrist brace left, monitor right elbow"]]},4:{steps:["Verbal confirmation before adding any restricted movement","One new movement/week max, no stacking","Monitor nerve symptoms, regress if present","EM therapy continues as maintenance"]}};
+const INJ=[{a:"Right Foot",t:"Nerve Entrapment & Gait Compensation",d:["Metatarsals + tibia/fibula fracture ~2yr ago","Navicular nerve entrapped in scar tissue","Peroneal/medial plantar nerves sensitized","Ankle self-mobilized, immediate relief","Walks flat-footed post-mobilization"],w:["Tingling = sensitized, not resolved","No high-impact until Phase 2"]},{a:"Left Hip/Pelvis/Lumbar",t:"Compensation Overload",d:["Primary compensator 2yr, chronically overloaded","Snapping hip syndrome confirmed","SI joint hypermobile","Lumbar compressed L4-L5/L5-S1","Pelvic realignment completed"],w:["Sciatica active when hip externally rotated","No cross-legged or deep loaded flexor stretches"]},{a:"Left Wrist",t:"TFCC Tear & DRUJ Instability",d:["Dirt bike fracture ~7-8yr ago, healed crooked","TFCC tear confirmed by specialist","Deteriorating ulnar styloid","DRUJ dislocates under testing","Wrist droops without active support"],w:["NO pressing or loaded rotation until cleared","Most structurally complex injury","Ulnar styloid actively deteriorating"]},{a:"Right Elbow",t:"Scar Tissue & Radial Nerve",d:["Ceramic tile laceration, repaired to bone","Radial nerve entrapped in scar tissue","Involuntary finger flicking under stimulation","Extensor tendons restricted","Pain radiates down forearm"],w:["No heavy tricep or close-grip pressing","Flaring/shaking = mechanical limit, STOP"]}];
+const DV=[{a:"Right Foot",md:"Mode 4 (Cupping)",it:"8-12/20",du:"15-20 min",fr:"3x/week",p1:"Bottom of foot, across arch",p2:"Top, near navicular",ps:"Lying/seated, dorsiflexion",ph:1,fb:["4 toes in sync = correct nerve contact","Pain migration navicular>cuneiform>cuboid = productive","STOP if tingling >5 min"]},{a:"Lumbar/Pelvis",md:"Mode 4 (Cupping)",it:"12/20",du:"15-20 min",fr:"2x/week",p1:"Lower back lumbar",p2:"Left SI joint",ps:"Lying on back",ph:2,fb:["12 confirmed (15 too aggressive)","Bicycle legs accelerates realignment","Popping = joint releasing","STOP if calf numb >2 min"]},{a:"Left Wrist",md:"Mode 2 (Acupressure)",it:"2-3/20 MAX",du:"10-15 min",fr:"2x/week",p1:"Pinky side TFCC",p2:"2-3in up forearm ulnar",ps:"Wrist neutral, braced",ph:3,fb:["Circulation ONLY","Do NOT exceed intensity 3","Do NOT use Mode 4","STOP if ring/pinky cramping"]},{a:"Right Elbow",md:"Mode 2 (Acupressure)",it:"2/20",du:"15-20 min",fr:"2x/week (ALL phases)",p1:"Scar line, lateral",p2:"Inner forearm 2-3in below",ps:"Arm supported, relaxed",ph:0,fb:["Bee-sting = scar activating","Stabbing>easing = releasing","Finger flicking = reduce intensity","Complete: sharp > warm diffuse"]}];
+const MD=[[2,"Acupressure","Circulation, nerve stim. Wrist/elbow."],[3,"Tapping","Blood flow, inflammation. Lumbar."],[4,"Cupping","Deep scar tissue. Most powerful."],[5,"Hot Stone","Cooldown. Longest contraction."],[11,"Extremity Pain","Baseline for new areas."],[12,"Atlas","Phase 4 ONLY."]];
+const RF=[["Wrist","Joint dislocation, sharp pain, or new swelling"],["Foot","Daily/constant tingling while walking"],["Sciatica","Numbness not resolving 30 min lying flat"],["Elbow","Lost grip strength or can't extend fingers"],["Any Area","Electric pain not settling within 2 min"]];
+const RL=[["PT takes priority","Compress primary training first, never PT."],["Don't fill gaps","Stop and ask Jarrett if unclear."],["Strict sequential phases","Don't load later areas until prior cleared."],["Flag conflicts","Replace restricted movements or flag Jarrett."],["Recovery = PT load","Rest days align with PT, not just fatigue."],["Conditioning respects limits","Only non-loading modalities."],["Nutrition is directional","Guidelines, not rigid plans."],["Sleep is context only","No training timing gates."],["When unsure: STOP","Ask Jarrett. Don't approximate."],["Jarrett operates device","VA schedules and ensures logging."],["Never stack sessions","Min 4hr between areas."]];
+const CH=["Right foot guarded 2yr","Weight shifts left","Spine shifts right","Left hip/glute overloaded","Left knee rotated","Lumbar compressed L4-L5/L5-S1","Sciatic nerve compressed"];
+const TABS=["Today","Phases","Train","Injuries","Device","Log","Rules","Settings"];
+
+/* ╔═══════════════════════════════════════╗
+   ║  SECTION 2: STATE & UTILITIES        ║
+   ╚═══════════════════════════════════════╝ */
+function mkDef(){return{currentPhase:1,phaseHistory:[],sleepTarget:"",calorieTarget:"",proteinTarget:"",carbFatApproach:"",supplements:"",trackingTool:"",newInjuries:"",turnaround:"48 hours",sessions:[],exerciseLogs:[],clearedMovements:[],version:"1.0",lastUpdated:new Date().toISOString()}}
+let D,role,tab="Today",logT="device",cfm=null,exC=[],fabO=false,editId=null,todayChecked={ex:[],dv:[]};
+let flt={area:"all",days:30,type:"all",phase:"all"};
+function ld(){try{D=JSON.parse(localStorage.getItem("jt-v3"))||mkDef()}catch(e){D=mkDef()}role=localStorage.getItem("jt-r3")||null}
+function sv(){D.lastUpdated=new Date().toISOString();try{localStorage.setItem("jt-v3",JSON.stringify(D))}catch(e){}}
+function sR(r){role=r;try{localStorage.setItem("jt-r3",r)}catch(e){}}
+function esc(s){const d=document.createElement("div");d.textContent=s;return d.innerHTML}
+function fD(d){try{return new Date(d).toLocaleDateString("en-US",{month:"short",day:"numeric"})}catch(e){return"-"}}
+function td(){return new Date().toISOString().split("T")[0]}
+function dA(d,n){try{return(Date.now()-new Date(d).getTime())/864e5<=n}catch(e){return false}}
+let tT;function fl(m,t="ok"){const el=document.getElementById("toast");el.textContent=m;el.className="toast show "+t;clearTimeout(tT);tT=setTimeout(()=>el.className="toast",2500)}
+function gEN(p){if(p<=2)return[...(EX[p].s||[]).map(x=>x[0]),...(EX[p].e||[]).map(x=>x[0])];if(p===3)return[...EX[3].wrist.map(x=>x[0]),...EX[3].elbow.map(x=>x[0])];return["Movement Reintroduction"]}
+function tAcc(id){const b=document.getElementById("ab-"+id),i=document.getElementById("ai-"+id);if(b){b.classList.toggle("open");if(i)i.classList.toggle("open")}}
+
+/* ╔═══════════════════════════════════════╗
+   ║  SECTION 3: SMART SYSTEM (Step 6-8)  ║
+   ╚═══════════════════════════════════════╝ */
+function getAlerts(){const a=[],ss=D.sessions||[],el=D.exerciseLogs||[],ph=D.currentPhase||1;
+const tS=ss.filter(s=>s.date===td());
+if(tS.length>=2)a.push({t:"warn",m:"&#9888; "+tS.length+" device sessions today. Rule: never stack same day (min 4hr between areas)."});
+const dupArea=tS.map(s=>s.area);const seen={};dupArea.forEach(x=>{seen[x]=(seen[x]||0)+1});Object.entries(seen).forEach(([k,v])=>{if(v>1)a.push({t:"warn",m:"&#9888; Duplicate "+k+" sessions today."})});
+const all=[...ss,...el].sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+if(all.length>0){const ds=Math.floor((Date.now()-new Date(all[0].date).getTime())/864e5);if(ds>=3)a.push({t:"info",m:"&#9432; No sessions logged in "+ds+" days. Consistency drives recovery."})}
+else a.push({t:"info",m:"&#9432; No sessions yet. Start by logging your first session."});
+const wkD=ss.filter(s=>dA(s.date,7));
+if(ph===1&&ss.length>2){const ft=wkD.filter(s=>s.area==="Right Foot");if(ft.length<3)a.push({t:"info",m:"&#9432; Right foot needs 3x/week. You have "+ft.length+" this week."})}
+if(ph>=1&&ss.length>2){const eb=wkD.filter(s=>s.area==="Right Elbow");if(eb.length<2)a.push({t:"info",m:"&#9432; Elbow sessions (2x/week, all phases). You have "+eb.length+" this week."})}
+return a}
+function getWk(){const ss=D.sessions||[],el=D.exerciseLogs||[];
+const wD=ss.filter(s=>dA(s.date,7)),wE=el.filter(s=>dA(s.date,7));
+const en=gEN(D.currentPhase||1),cs=new Set();wE.forEach(e=>(e.completed||[]).forEach(c=>cs.add(c)));
+const areas=wD.map(s=>s.area),aC={};areas.forEach(a=>{aC[a]=(aC[a]||0)+1});
+const topArea=Object.entries(aC).sort((a,b)=>b[1]-a[1])[0];
+// Days logged this week
+const days=new Set([...wD.map(s=>s.date),...wE.map(s=>s.date)]);
+return{dc:wD.length,ec:wE.length,adh:en.length?Math.round(cs.size/en.length*100):0,top:topArea?topArea[0]:"none",days:days.size,missed:7-days.size}}
+function getFeedback(){const w=getWk(),msgs=[];
+if(w.dc+w.ec>=7)msgs.push({t:"ok",m:"&#10003; Strong week: "+( w.dc+w.ec)+" total sessions logged."});
+else if(w.dc+w.ec>=4)msgs.push({t:"ok",m:"&#10003; Solid consistency: "+(w.dc+w.ec)+" sessions this week."});
+if(w.adh>=80)msgs.push({t:"ok",m:"&#10003; Exercise adherence at "+w.adh+"% — great coverage."});
+else if(w.adh>0&&w.adh<50)msgs.push({t:"info",m:"&#9432; Only "+w.adh+"% exercise adherence. Try to hit more movements."});
+if(w.missed>=4)msgs.push({t:"info",m:"&#9432; "+w.missed+" missed days this week. Aim for at least 4 active days."});
+return msgs}
+
+/* ╔═══════════════════════════════════════╗
+   ║  SECTION 4: REUSABLE COMPONENTS      ║
+   ║  (Steps 14-15)                       ║
+   ╚═══════════════════════════════════════╝ */
+function C(html,cls=""){return`<div class="cd ${cls}">${html}</div>`}
+function L(t,cls=""){return`<div class="lbl ${cls}">${t}</div>`}
+function A(id,title,body,lCls="",open=false){return`<div class="cd"><div class="ac-h" onclick="tAcc('${id}')"><div>${lCls?`<span class="lbl ${lCls}" style="margin-bottom:0">${title}</span>`:`<span class="h3">${title}</span>`}</div><span class="ac-i${open?" open":""}" id="ai-${id}">&#9660;</span></div><div class="ac-b${open?" open":""}" id="ab-${id}"><div style="padding-top:10px">${body}</div></div></div>`}
+function Al(t,m){return`<div class="al al-${t==="warn"?"r":t==="info"?"a":"g"}"><span class="al-i">${t==="warn"?"&#9888;":t==="info"?"&#9432;":"&#10003;"}</span><span>${m}</span></div>`}
+function Pb(p){return`<div class="pb"><div class="pbf" style="width:${Math.min(100,Math.max(0,p))}%"></div></div>`}
+function St(v,l){return`<div class="cd st"><div class="st-v">${v}</div><div class="st-l">${l}</div></div>`}
+function Ck(label,reps,checked,onclick){return`<div class="ck${checked?" done":""}" onclick="${onclick}"><div class="ck-box">${checked?"&#10003;":""}</div><div class="ck-t">${esc(label)}</div><div class="ck-r">${esc(reps)}</div></div>`}
+function ExC(n,d,r){return C(`<div style="display:flex;justify-content:space-between;align-items:center"><div class="h3">${esc(n)}</div><span class="bdg bdg-b">${esc(r)}</span></div><div class="sub" style="margin-top:6px">${esc(d)}</div>`)}
+
+/* ╔═══════════════════════════════════════╗
+   ║  SECTION 5: PAGE RENDERERS           ║
+   ╚═══════════════════════════════════════╝ */
+function render(){const app=document.getElementById("app");if(!role){app.innerHTML=rRole();return}
+const isO=role==="owner",ph=D.currentPhase||1,pi=PH[ph-1],tabs=isO?TABS:TABS.filter(t=>t!=="Settings");
+let h=`<div class="hdr"><div class="wrap hdr-in"><div style="display:flex;align-items:center;gap:12px"><span style="font-family:var(--fm);font-size:13px;letter-spacing:3px;color:var(--t3);font-weight:700">JARRETT</span><span class="bdg bdg-g">PHASE ${ph}</span></div><div style="display:flex;align-items:center;gap:10px"><span class="dim" style="font-family:var(--fm)">v${esc(D.version)}</span><button class="btn bx" style="padding:6px 12px;font-size:11px" onclick="role=null;render()">${isO?"OWNER":"JARRETT"}</button></div></div></div>`;
+h+=`<div class="nav-w"><div class="wrap"><div class="nav">${tabs.map(t=>`<button class="nb${tab===t?" on":""}" onclick="tab='${t}';render()">${t}</button>`).join("")}</div></div></div>`;
+h+=`<div class="body"><div class="wrap" id="main">`;
+if(tab==="Today")h+=rToday(ph,pi,isO);
+else if(tab==="Phases")h+=rPhases(ph,isO);
+else if(tab==="Train")h+=rTrain(ph,pi);
+else if(tab==="Injuries")h+=rInj();
+else if(tab==="Device")h+=rDev(ph);
+else if(tab==="Log")h+=rLog(ph);
+else if(tab==="Rules")h+=rRules();
+else if(tab==="Settings"&&isO)h+=rSet();
+h+=`</div></div>`;
+h+=`<div class="fab"><button class="fab-o${fabO?" sh":""}" onclick="fabO=false;tab='Log';logT='exercise';render()">&#9650; Exercise Log</button><button class="fab-o${fabO?" sh":""}" onclick="fabO=false;tab='Log';logT='device';render()">&#9889; Device Session</button><button class="fab-m${fabO?" op":""}" onclick="fabO=!fabO;render()">${fabO?"&#10005;":"+"}</button></div>`;
+if(editId!==null)h+=rEditModal();
+app.innerHTML=h}
+
+// ── Role ──
+function rRole(){return`<div class="mid"><div style="text-align:center"><div style="font-size:10px;font-family:var(--fm);letter-spacing:6px;color:var(--t4);margin-bottom:18px">RECOVERY & TRAINING</div><h1 style="font-size:52px;font-weight:700;letter-spacing:-3px;margin:0 0 10px">JARRETT</h1><p style="color:var(--t3);font-size:13px;max-width:380px;margin:0 auto 48px;line-height:1.7">Phased recovery integrating PT, training, EM therapy, nutrition, and sleep.</p><div class="fb" style="justify-content:center;gap:16px"><button class="rb rb-o" onclick="sR('owner');tab='Today';render()"><div style="font-size:10px;font-family:var(--fm);letter-spacing:3px;color:var(--gd);margin-bottom:10px">OWNER</div><div style="font-size:17px;font-weight:600">Queene Access</div><div style="font-size:12px;color:var(--t3);margin-top:10px;line-height:1.5">Phase control, settings, rules, logs</div></button><button class="rb rb-j" onclick="sR('jarrett');tab='Today';render()"><div style="font-size:10px;font-family:var(--fm);letter-spacing:3px;color:var(--bld);margin-bottom:10px">JARRETT</div><div style="font-size:17px;font-weight:600">Athlete Access</div><div style="font-size:12px;color:var(--t3);margin-top:10px;line-height:1.5">Protocol, logging, progress, reference</div></button></div></div></div>`}
+
+// ── Today (Step 1) ──
+function rToday(ph,pi,isO){const wk=getWk(),alerts=getAlerts(),fb=getFeedback();
+let h="";
+// Alerts + Feedback
+[...alerts,...fb].forEach(x=>{h+=Al(x.t,x.m)});
+// Phase card
+h+=`<div class="cd cd-g"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:200px">${L("CURRENT PHASE","lg")}<div class="h2">Phase ${ph} — ${esc(pi.a)}</div><div class="sub" style="margin-top:4px">${esc(pi.g)}</div></div><div style="text-align:right"><div class="st-v" style="font-size:28px">${pi.w}</div><div class="dim">weeks</div></div></div>${Pb(ph/4*100)}<div style="margin-top:8px;padding:10px 14px;background:var(--bg);border-radius:8px"><div class="dim" style="font-family:var(--fm);font-size:9px;letter-spacing:2px">GATE</div><div class="sub" style="margin-top:4px">${esc(pi.gt)}</div></div></div>`;
+// Stats
+h+=`<div class="g4" style="margin-bottom:12px">${St(wk.dc,"DEVICE /WK")}${St(wk.ec,"EXERCISE /WK")}${St(wk.adh+"%","ADHERENCE")}${St(wk.days+"/7","ACTIVE DAYS")}</div>`;
+// Today's Plan - interactive checklist (Step 1 core)
+let planH="";
+const exAll=ph<=2?[...(EX[ph].s||[]),...(EX[ph].e||[])]:ph===3?[...EX[3].wrist,...EX[3].elbow]:[];
+if(exAll.length){planH+=L("EXERCISES","lb");planH+=exAll.map((e,i)=>Ck(e[0],e[2],todayChecked.ex.includes(e[0]),`tCkEx('${esc(e[0])}')`)).join("")}
+const dvDue=DV.filter(d=>d.ph===0||d.ph<=ph);
+planH+=`<div style="margin-top:14px">${L("DEVICE SESSIONS DUE","lg")}`;
+planH+=dvDue.map(d=>Ck(d.a+" — "+d.fr,d.du,todayChecked.dv.includes(d.a),`tCkDv('${esc(d.a)}')`)).join("");
+planH+=`</div><div style="margin-top:14px">${L("KEY RESTRICTIONS","lr")}`;
+planH+=(PR[ph]||[]).slice(0,4).map(r=>`<div style="padding:3px 0;font-size:12px;color:var(--rd)">&#10005; ${esc(r[0])}</div>`).join("");
+planH+=`</div>`;
+h+=A("plan","&#128203; Today's Plan",planH,"la",true);
+// Quick actions
+h+=`<div class="fb" style="margin-bottom:12px"><button class="btn bg" style="flex:1;min-width:120px" onclick="tab='Log';logT='device';render()">&#9889; Log Device</button><button class="btn bb" style="flex:1;min-width:120px" onclick="tab='Log';logT='exercise';render()">&#9650; Log Exercise</button></div>`;
+// Weekly Summary (Step 8)
+let sumH=`<div class="g2">${C(`<div class="dim">Device sessions</div><div class="h2">${wk.dc}</div><div class="dim">Top area: ${esc(wk.top)}</div>`)}${C(`<div class="dim">Exercise logs</div><div class="h2">${wk.ec}</div><div class="dim">Adherence: ${wk.adh}%</div>`)}</div>${Pb(wk.adh)}<div class="dim" style="margin-top:4px">${wk.missed>0?wk.missed+" missed day"+(wk.missed>1?"s":"")+" this week":"All 7 days active!"}</div>`;
+h+=A("wksum","&#128202; Weekly Summary",sumH,"lb",false);
+// Red flags (collapsed)
+let rfH=RF.map(r=>`<div style="padding:6px 0;font-size:12px;color:var(--rd);line-height:1.5;border-bottom:1px solid var(--b1)"><span style="font-family:var(--fm);font-size:9px;color:var(--t4);margin-right:6px">${esc(r[0].toUpperCase())}</span>${esc(r[1])}</div>`).join("");
+h+=A("rf","&#128308; Red Flags — Stop & Escalate",rfH,"lr",false);
+// Global restrictions (collapsed)
+let grH=GR.map(r=>`<div style="padding:5px 0;font-size:12px;border-bottom:1px solid var(--b1)"><span style="color:var(--rd)">&#10005; ${esc(r.m)}</span><span class="dim" style="margin-left:8px">${esc(r.r)}</span></div>`).join("");
+h+=A("gr","&#128274; Global Restrictions",grH,"",false);
+return h}
+function tCkEx(n){if(todayChecked.ex.includes(n))todayChecked.ex=todayChecked.ex.filter(x=>x!==n);else todayChecked.ex.push(n);render()}
+function tCkDv(n){if(todayChecked.dv.includes(n))todayChecked.dv=todayChecked.dv.filter(x=>x!==n);else todayChecked.dv.push(n);render()}
+
+// ── Phases ──
+function rPhases(ph,isO){let h=L("PHASE PROGRESSION")+Pb(ph/4*100)+`<div class="dim" style="margin-bottom:14px">Phase ${ph} of 4 — strict sequential</div>`;
+PH.forEach(p=>{const cur=p.id===ph,clr=p.id<ph,lck=p.id>ph;
+let inner=`<div style="display:flex;justify-content:space-between;align-items:center"><div><span class="bdg ${clr?"bdg-g":cur?"bdg-a":"bdg-b"}">${clr?"&#10003; CLEARED":cur?"&#9679; ACTIVE":"&#128274; LOCKED"}</span><div class="h3" style="margin-top:6px">Phase ${p.id} — ${esc(p.a)}</div></div><span class="dim" style="font-family:var(--fm);font-size:14px">Wk ${p.w}</span></div>`;
+let body=`<div class="sub" style="margin-top:8px">${esc(p.g)}</div><div class="dim" style="margin-top:6px">&#127937; Gate: ${esc(p.gt)}</div><div class="dim">&#128221; Include: ${esc(p.inc)}</div>`;
+if(cur){body+=`<div style="margin-top:10px">${L("RESTRICTIONS","lr")}${(PR[p.id]||[]).map(r=>`<div style="padding:4px 0;font-size:12px;display:flex;gap:8px"><span style="color:var(--rd);flex:1">&#10005; ${esc(r[0])}</span>${r[1]?`<span style="color:var(--g);flex:1;font-size:11px">&#8594; ${esc(r[1])}</span>`:""}</div>`).join("")}</div><div class="wrn" style="margin-top:8px">&#9888; ${esc(p.wr)}</div>`;
+if(isO&&p.id<4){if(cfm!=="adv")body+=`<button class="btn bg" style="margin-top:14px" onclick="cfm='adv';render()">Advance to Phase ${p.id+1} &#8594;</button>`;
+else body+=`<div style="margin-top:14px;padding:16px;background:var(--bg);border-radius:10px;border:1px solid var(--gbd)"><div class="h3">Phase Advancement</div><div class="dim" style="margin:6px 0 10px">Per Owner Framework Sec 3</div><label class="il">Cleared movements:</label><textarea class="ta" id="adv-c" placeholder="Which movements now available..."></textarea><label class="il" style="margin-top:10px;display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="adv-ok"><span>Confirmed measurable improvement</span></label><div class="fb" style="margin-top:12px"><button class="btn bg" onclick="doAdv(${p.id})">Advance</button><button class="btn bx" onclick="cfm=null;render()">Cancel</button></div></div>`}}
+h+=`<div class="cd ${cur?"cd-g":clr?"cd-b":""}" style="opacity:${lck?.4:1}">${inner}<div class="ac-h" onclick="tAcc('ph${p.id}')"><span></span><span class="ac-i${cur?" open":""}" id="ai-ph${p.id}">&#9660;</span></div><div class="ac-b${cur?" open":""}" id="ab-ph${p.id}">${body}</div></div>`});
+return h}
+function doAdv(pid){const ok=document.getElementById("adv-ok");if(!ok||!ok.checked){fl("Confirm measurable improvement first","warn");return}const c=(document.getElementById("adv-c")||{}).value||"";D.phaseHistory=D.phaseHistory||[];D.phaseHistory.push({phase:pid,clearedAt:new Date().toISOString(),status:"cleared",movements:c});D.currentPhase=pid+1;D.version=(parseFloat(D.version)+.1).toFixed(1);D.clearedMovements=[...(D.clearedMovements||[]),c];sv();cfm=null;todayChecked={ex:[],dv:[]};fl("Advanced to Phase "+(pid+1));render()}
+
+// ── Train ──
+function rTrain(ph,pi){let h=L("PHASE "+ph+" PROTOCOL")+`<div class="h2">${esc(pi.a)}</div><div class="sub" style="margin-bottom:16px">${esc(pi.g)}</div>`;
+if(ph<=2){h+=A("str","&#129495; Stretches — Daily",(EX[ph].s||[]).map(s=>ExC(s[0],s[1],s[2])).join(""),"lg",true);
+h+=A("exr","&#128170; Exercises",(EX[ph].e||[]).map(e=>ExC(e[0],e[1],e[2])).join(""),"lb",true)}
+if(ph===3){h+=`<div class="wrn" style="margin-bottom:12px">&#9888; No pressing. No loaded wrist ext. Brace during ALL upper body.</div>`;
+h+=A("wr","&#129295; Left Wrist Protocol",EX[3].wrist.map(s=>ExC(s[0],s[1],s[2])).join(""),"lb",true);
+h+=A("elb","&#128170; Right Elbow Protocol",EX[3].elbow.map(e=>ExC(e[0],e[1],e[2])).join(""),"la",true);
+h+=A("mod","&#128260; Upper Body Modifications",EX[3].mods.map(m=>C(`<div style="font-size:11px;color:var(--am);font-family:var(--fm)">REPLACE: ${esc(m[0])}</div><div class="sub" style="margin-top:4px">&#8594; ${esc(m[1])}</div>`)).join(""),"la",false)}
+if(ph===4){h+=A("reint","&#9889; Reintegration Protocol",EX[4].steps.map(s=>C(`<div class="sub">${esc(s)}</div>`)).join(""),"lg",true)}
+h+=A("rst","&#128683; Phase "+ph+" Restrictions",(PR[ph]||[]).map(r=>`<div style="padding:4px 0;font-size:12px"><span style="color:var(--rd)">&#10005; ${esc(r[0])}</span>${r[1]?`<span style="color:var(--g);margin-left:8px;font-size:11px">&#8594; ${esc(r[1])}</span>`:""}</div>`).join("")+`<div class="cd" style="margin-top:10px;background:var(--bg)"><div class="dim" style="font-weight:600">&#11088; Priority Rule</div><div class="dim" style="margin-top:4px">PT first. Compress primary training. Recovery = PT load.</div></div>`,"lr",false);
+return h}
+
+// ── Injuries (collapsed) ──
+function rInj(){let h=L("INJURY REFERENCE")+`<div class="sub" style="margin-bottom:16px">Every left-side injury is downstream from right foot guarding.</div>`;
+INJ.forEach((inj,i)=>{h+=A("inj"+i,"&#129657; "+inj.a+" — "+inj.t,`${inj.d.map(d=>`<div class="sub" style="padding:3px 0">&#8226; ${esc(d)}</div>`).join("")}<div class="wrn" style="margin-top:10px">${inj.w.map(w=>`<div style="padding:2px 0">&#9888; ${esc(w)}</div>`).join("")}</div>`,"la",false)});
+h+=A("chain","&#128279; Compensation Chain",CH.map((c,i)=>`<div class="sub" style="padding:3px 0"><span style="color:var(--am);font-family:var(--fm);font-size:11px;margin-right:6px">${i+1}.</span>${esc(c)}</div>`).join(""),"la",false);
+return h}
+
+// ── Device (collapsed) ──
+function rDev(ph){let h=L("ELECTROMAGNETIC THERAPY")+`<div class="dim" style="margin-bottom:14px">Min 4hr between areas. Never stack. Always log.</div>`;
+DV.forEach((d,i)=>{const act=d.ph===0||d.ph<=ph;
+let body=`<div class="g2" style="font-size:12px;margin-top:6px"><div><span class="dim">Mode:</span> ${esc(d.md)}</div><div><span class="dim">Intensity:</span> ${esc(d.it)}</div><div><span class="dim">Duration:</span> ${esc(d.du)}</div><div><span class="dim">Position:</span> <span style="color:var(--t2)">${esc(d.ps)}</span></div></div><div style="margin-top:8px;font-size:12px"><div class="dim">Pads:</div><div style="color:var(--t2)">&#9312; ${esc(d.p1)}</div><div style="color:var(--t2)">&#9313; ${esc(d.p2)}</div></div>${act?`<div style="margin-top:10px;padding:10px 14px;background:var(--bg);border-radius:8px">${L("FEEDBACK GUIDE")}${d.fb.map(f=>{const w=f.includes("STOP")||f.includes("Do NOT");return`<div style="font-size:11px;color:${w?"var(--rd)":"var(--t2)"};padding:2px 0;line-height:1.5">${w?"&#9888; ":"&#8594; "}${esc(f)}</div>`}).join("")}</div>`:""}`
+h+=`<div class="cd ${act?"cd-g":"cd-b"}" style="opacity:${act?1:.35}"><div style="display:flex;justify-content:space-between;align-items:center"><div class="h3">${esc(d.a)}</div><span class="bdg ${act?"bdg-g":"bdg-b"}">${esc(d.fr)}</span></div><div class="ac-h" onclick="tAcc('dv${i}')"><span></span><span class="ac-i" id="ai-dv${i}">&#9660;</span></div><div class="ac-b" id="ab-dv${i}">${body}</div></div>`});
+h+=A("modes","&#9889; Mode Reference",MD.map((m,i)=>`<div style="padding:7px 0;border-bottom:${i<MD.length-1?"1px solid var(--b1)":"none"};font-size:12px"><span style="font-family:var(--fm);font-size:10px;color:var(--am);margin-right:6px">M${m[0]}</span><strong>${esc(m[1])}</strong><span class="dim" style="margin-left:6px">${esc(m[2])}</span></div>`).join(""),"la",false);
+return h}
+
+// ── Log (Step 3: edit, delete, filter by date/type/phase) ──
+function rLog(ph){let h=`<div class="fb" style="margin-bottom:14px"><button class="tg${logT==="device"?" on":""}" style="flex:1;text-align:center" onclick="logT='device';render()">&#9889; Device</button><button class="tg${logT==="exercise"?" on":""}" style="flex:1;text-align:center" onclick="logT='exercise';render()">&#9650; Exercise</button></div>`;
+if(logT==="device"){h+=C(`${L("LOG DEVICE SESSION")}<div class="g2" style="margin-top:10px"><div><label class="il">Date</label><input class="inp" type="date" id="ld" value="${td()}"></div><div><label class="il">Area</label><select class="sel" id="la">${["Right Foot","Lumbar/Pelvis","Left Wrist","Right Elbow"].map(a=>`<option>${a}</option>`).join("")}</select></div><div><label class="il">Mode</label><input class="inp" id="lm" placeholder="e.g. Mode 4 Cupping"></div><div><label class="il">Intensity</label><input class="inp" id="li" placeholder="e.g. 12/20"></div></div><div style="margin-top:10px"><label class="il">Duration</label><input class="inp" id="ldu" placeholder="e.g. 15 min"></div><div style="margin-top:10px"><label class="il">Feedback</label><textarea class="ta" id="lf" placeholder="Pain migration, tingling, warmth..."></textarea></div><div style="margin-top:10px"><label class="il">Next Day Notes</label><textarea class="ta" id="ln" rows="2" placeholder="How did the area feel?"></textarea></div><button class="btn bg bf" style="margin-top:14px" onclick="subD()">Save Device Session</button>`)}
+else{const names=gEN(ph);h+=C(`${L("LOG EXERCISE — PHASE "+ph)}<div style="margin-top:10px"><label class="il">Date</label><input class="inp" type="date" id="exd" value="${td()}" style="max-width:200px"></div><div style="margin-top:12px"><label class="il">Tap completed</label><div class="fb" style="margin-top:6px">${names.map(n=>`<button class="chip${exC.includes(n)?" on":""}" onclick="tEx('${esc(n)}')">${exC.includes(n)?"&#10003; ":""}${esc(n)}</button>`).join("")}</div></div><div style="margin-top:12px"><label class="il">Notes</label><textarea class="ta" id="exn" placeholder="How did it feel?"></textarea></div><button class="btn bb bf" style="margin-top:14px" onclick="subE(${ph})">Save Exercise Log</button>`)}
+// Filters (Step 3)
+h+=`<div style="margin-top:16px">${L("SESSION HISTORY")}<div class="fbar"><select onchange="flt.type=this.value;render()"><option value="all"${flt.type==="all"?" selected":""}>All Types</option><option value="d"${flt.type==="d"?" selected":""}>Device</option><option value="e"${flt.type==="e"?" selected":""}>Exercise</option></select><select onchange="flt.area=this.value;render()"><option value="all"${flt.area==="all"?" selected":""}>All Areas</option>${["Right Foot","Lumbar/Pelvis","Left Wrist","Right Elbow"].map(a=>`<option${flt.area===a?" selected":""}>${a}</option>`).join("")}</select><select onchange="flt.phase=this.value;render()"><option value="all"${flt.phase==="all"?" selected":""}>All Phases</option>${[1,2,3,4].map(p=>`<option value="${p}"${flt.phase==p?" selected":""}>Phase ${p}</option>`).join("")}</select><select onchange="flt.days=+this.value;render()"><option value="7"${flt.days===7?" selected":""}>7 days</option><option value="30"${flt.days===30?" selected":""}>30 days</option><option value="90"${flt.days===90?" selected":""}>90 days</option><option value="9999"${flt.days===9999?" selected":""}>All</option></select></div></div>`;
+const all=[...(D.sessions||[]).map(s=>({...s,_t:"d"})),...(D.exerciseLogs||[]).map(s=>({...s,_t:"e"}))].filter(s=>{if(!dA(s.date,flt.days))return false;if(flt.type!=="all"&&s._t!==flt.type)return false;if(flt.area!=="all"&&s._t==="d"&&s.area!==flt.area)return false;if(flt.phase!=="all"&&s._t==="e"&&s.phase!=flt.phase)return false;return true}).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,40);
+if(!all.length)h+=C(`<div class="dim" style="text-align:center;padding:16px 0">No sessions match filters.</div>`);
+else h+=C(all.map(s=>`<div class="ss"><div class="ss-h"><span>${s._t==="e"?`<span class="tg-e">EX</span> Phase ${s.phase||"?"} — ${(s.completed||[]).length} done`:`<span class="tg-d">DEV</span> ${esc(s.area||"")} ${esc(s.mode||"")}`}</span><span class="dim">${fD(s.date)}</span></div>${s.feedback?`<div class="dim" style="margin-top:4px">${esc(s.feedback)}</div>`:""}${s.notes?`<div class="dim" style="margin-top:4px">${esc(s.notes)}</div>`:""}${s.nextDay?`<div style="color:var(--t4);font-size:11px;margin-top:2px">Next day: ${esc(s.nextDay)}</div>`:""}<div class="fb" style="margin-top:6px"><button class="btn bx" style="padding:4px 10px;font-size:10px" onclick="editId=${s.id};render()">&#9998; Edit</button><button class="btn bx" style="padding:4px 10px;font-size:10px" onclick="delLog('${s._t}',${s.id})">&#128465; Delete</button></div></div>`).join(""));
+return h}
+
+function subD(){const m=document.getElementById("lm");if(!m||!m.value){fl("Mode is required","warn");return}
+const e={date:document.getElementById("ld")?.value||td(),area:document.getElementById("la")?.value||"",mode:m.value,intensity:document.getElementById("li")?.value||"",duration:document.getElementById("ldu")?.value||"",feedback:document.getElementById("lf")?.value||"",nextDay:document.getElementById("ln")?.value||"",id:Date.now()};
+const dup=(D.sessions||[]).filter(s=>s.date===e.date&&s.area===e.area);
+D.sessions=(D.sessions||[]);D.sessions.push(e);sv();
+if(dup.length)fl("Saved — note: duplicate "+e.area+" today","info");else fl("Device session saved");render()}
+function subE(ph){D.exerciseLogs=(D.exerciseLogs||[]);D.exerciseLogs.push({date:document.getElementById("exd")?.value||td(),completed:[...exC],notes:document.getElementById("exn")?.value||"",phase:ph,id:Date.now()});exC=[];sv();fl("Exercise log saved");render()}
+function tEx(n){if(exC.includes(n))exC=exC.filter(x=>x!==n);else exC.push(n);render()}
+function delLog(t,id){if(t==="d")D.sessions=(D.sessions||[]).filter(s=>s.id!==id);else D.exerciseLogs=(D.exerciseLogs||[]).filter(s=>s.id!==id);sv();fl("Entry deleted");render()}
+
+// ── Edit Modal (Step 3) ──
+function rEditModal(){const ss=D.sessions||[],el=D.exerciseLogs||[];
+let item=ss.find(s=>s.id===editId);let type="d";
+if(!item){item=el.find(s=>s.id===editId);type="e"}
+if(!item){editId=null;return""}
+let h=`<div class="modal-bg" onclick="if(event.target===this){editId=null;render()}"><div class="modal"><div class="h2" style="margin-bottom:14px">&#9998; Edit ${type==="d"?"Device Session":"Exercise Log"}</div>`;
+if(type==="d"){h+=`<div class="g2"><div><label class="il">Date</label><input class="inp" id="ed-dt" value="${item.date||""}"></div><div><label class="il">Area</label><input class="inp" id="ed-ar" value="${esc(item.area||"")}"></div><div><label class="il">Mode</label><input class="inp" id="ed-md" value="${esc(item.mode||"")}"></div><div><label class="il">Intensity</label><input class="inp" id="ed-it" value="${esc(item.intensity||"")}"></div></div><div style="margin-top:10px"><label class="il">Duration</label><input class="inp" id="ed-du" value="${esc(item.duration||"")}"></div><div style="margin-top:10px"><label class="il">Feedback</label><textarea class="ta" id="ed-fb">${esc(item.feedback||"")}</textarea></div><div style="margin-top:10px"><label class="il">Next Day</label><textarea class="ta" id="ed-nd">${esc(item.nextDay||"")}</textarea></div>`}
+else{h+=`<div><label class="il">Date</label><input class="inp" id="ed-dt" value="${item.date||""}"></div><div style="margin-top:10px"><label class="il">Notes</label><textarea class="ta" id="ed-nt">${esc(item.notes||"")}</textarea></div>`}
+h+=`<div class="fb" style="margin-top:16px"><button class="btn bg" onclick="saveEdit('${type}',${editId})">Save Changes</button><button class="btn bx" onclick="editId=null;render()">Cancel</button></div></div></div>`;
+return h}
+function saveEdit(t,id){if(t==="d"){const i=(D.sessions||[]).find(s=>s.id===id);if(i){i.date=document.getElementById("ed-dt")?.value||i.date;i.area=document.getElementById("ed-ar")?.value||i.area;i.mode=document.getElementById("ed-md")?.value||i.mode;i.intensity=document.getElementById("ed-it")?.value||i.intensity;i.duration=document.getElementById("ed-du")?.value||i.duration;i.feedback=document.getElementById("ed-fb")?.value||"";i.nextDay=document.getElementById("ed-nd")?.value||""}}
+else{const i=(D.exerciseLogs||[]).find(s=>s.id===id);if(i){i.date=document.getElementById("ed-dt")?.value||i.date;i.notes=document.getElementById("ed-nt")?.value||""}}
+sv();editId=null;fl("Changes saved");render()}
+
+// ── Rules (collapsed) ──
+function rRules(){let h=L("SYSTEM RULES")+`<div class="sub" style="margin-bottom:16px">From Queene SOP, Owner Framework, Recovery SOP.</div>`;
+RL.forEach((r,i)=>{h+=A("rl"+i,r[0],`<div class="sub" style="margin-top:6px">${esc(r[1])}</div>`,"",false)});
+h+=C(`${L("ROUTINE UPDATE PROTOCOL","lb")}<div class="sub" style="margin-top:6px">Confirm in writing &#8594; update restrictions &#8594; revise routine &#8594; Jarrett confirms &#8594; update version.</div>`,"cd-b");
+h+=C(`${L("OWNER SIGNAL FORMAT","la")}<div class="sub" style="margin-top:6px">State phase closing &#8594; confirm cleared movements &#8594; confirm next begun. Turnaround: ${esc(D.turnaround||"48 hours")}.</div>`,"cd-a");
+return h}
+
+// ── Settings (Step 5: export/import here) ──
+function rSet(){let h=L("OWNER SETTINGS")+`<div class="sub" style="margin-bottom:16px">Update when anything changes.</div>`;
+h+=C(`${L("NUTRITION","lg")}<div class="dim" style="margin-bottom:6px">Directional guidelines</div><div class="g2"><div><label class="il">Calories</label><input class="inp" value="${esc(D.calorieTarget||"")}" onchange="D.calorieTarget=this.value;sv()" placeholder="e.g. 2400"></div><div><label class="il">Protein</label><input class="inp" value="${esc(D.proteinTarget||"")}" onchange="D.proteinTarget=this.value;sv()" placeholder="e.g. 180g"></div><div><label class="il">Carb/Fat</label><input class="inp" value="${esc(D.carbFatApproach||"")}" onchange="D.carbFatApproach=this.value;sv()" placeholder="e.g. balanced"></div><div><label class="il">Supplements</label><input class="inp" value="${esc(D.supplements||"")}" onchange="D.supplements=this.value;sv()" placeholder="e.g. creatine"></div></div><div style="margin-top:10px"><label class="il">Tracking Tool</label><input class="inp" value="${esc(D.trackingTool||"")}" onchange="D.trackingTool=this.value;sv()" placeholder="MyFitnessPal, manual, none" style="max-width:280px"></div>`);
+h+=C(`${L("SLEEP","lb")}<div class="dim" style="margin-bottom:6px">Recovery guideline, no timing gates</div><label class="il">Target Hours</label><input class="inp" value="${esc(D.sleepTarget||"")}" onchange="D.sleepTarget=this.value;sv()" placeholder="e.g. 7-8" style="max-width:180px">`);
+h+=C(`${L("INJURIES","la")}<div class="dim" style="margin-bottom:6px">Flag changes since last update</div><textarea class="ta" onchange="D.newInjuries=this.value;sv()" placeholder="New injuries...">${esc(D.newInjuries||"")}</textarea>`);
+h+=C(`${L("SYSTEM")}<div class="g2" style="margin-top:8px"><div><label class="il">Turnaround</label><input class="inp" value="${esc(D.turnaround||"")}" onchange="D.turnaround=this.value;sv()" placeholder="48 hours"></div><div><label class="il">Version</label><input class="inp" value="${esc(D.version||"")}" onchange="D.version=this.value;sv()"></div></div><div class="dim" style="margin-top:6px">Updated: ${D.lastUpdated?new Date(D.lastUpdated).toLocaleString():"-"}</div>`);
+// Export/Import (Step 5)
+h+=C(`${L("DATA BACKUP")}<div class="dim" style="margin-bottom:8px">Export to save, import to restore</div><div class="fb"><button class="btn bg" onclick="expD()">&#8595; Export JSON</button><label class="btn bb" style="cursor:pointer">&#8593; Import JSON<input type="file" accept=".json" style="display:none" onchange="impD(this)"></label></div>`);
+h+=`<div class="cd cd-r">${L("DANGER ZONE","lr")}${cfm!=="reset"?`<button class="btn br" style="margin-top:8px" onclick="cfm='reset';render()">Reset All Data</button>`:`<div style="margin-top:8px;padding:14px;background:var(--bg);border-radius:8px;border:1px solid var(--rdbd)"><div class="sub" style="color:var(--rd);margin-bottom:10px">Erase everything? Cannot be undone.</div><div class="fb"><button class="btn br" onclick="D=mkDef();sv();cfm=null;fl('All data reset');render()">Yes, reset</button><button class="btn bx" onclick="cfm=null;render()">Cancel</button></div></div>`}</div>`;
+return h}
+function expD(){const b=new Blob([JSON.stringify(D,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="jarrett_backup_"+td()+".json";a.click()}
+function impD(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{try{D=JSON.parse(e.target.result);sv();fl("Data imported");render()}catch(err){fl("Invalid file","warn")}};r.readAsText(f)}
+
+// ━━━━ INIT ━━━━
+ld();render();
+</script>
+</body>
+</html>
